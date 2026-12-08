@@ -164,6 +164,11 @@
         <i class="ph-bold ph-sliders-horizontal text-lg"></i>
         <span>الميزانية</span>
       </button>
+      <button id="tab-btn-categories" onclick="switchTab('categories')"
+        class="tab-btn flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition cursor-pointer">
+        <i class="ph-bold ph-tag text-lg"></i>
+        <span>التصنيفات</span>
+      </button>
       <button id="tab-btn-history" onclick="switchTab('history')"
         class="tab-btn flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition cursor-pointer">
         <i class="ph-bold ph-list-dashes text-lg"></i>
@@ -527,6 +532,40 @@
     </section>
 
     <!-- ============================================================ -->
+    <!-- 3.5. تبويب إدارة التصنيفات المخصصة (Categories View) -->
+    <!-- ============================================================ -->
+    <section id="tab-view-categories" class="hidden space-y-6">
+      <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="ph-bold ph-tag text-brand-600 text-xl"></i>
+              <span>إدارة التصنيفات الخاصة بك</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">أضف تصنيفات جديدة، أو عدّل الأسماء والأيقونات والألوان حسب احتياجك</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="resetCategoriesToDefault()"
+              class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer"
+              title="استرجاع التصنيفات الأساسية">
+              <i class="ph-bold ph-arrow-counter-clockwise text-base"></i>
+              <span>استعادة الافتراضي</span>
+            </button>
+            <button type="button" onclick="openCategoryModal()"
+              class="text-xs sm:text-sm font-bold bg-brand-600 hover:bg-brand-700 active:scale-95 text-white px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+              <i class="ph-bold ph-plus-circle text-base sm:text-lg"></i>
+              <span>إضافة تصنيف جديد</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- شبكة عرض التصنيفات الحالية -->
+        <div id="categories-management-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-2 border-t border-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
     <!-- 4. تبويب السجل (Transactions History View) -->
     <!-- ============================================================ -->
     <section id="tab-view-history" class="hidden space-y-6">
@@ -715,6 +754,66 @@
     </div>
   </div>
 
+  <!-- ============================================================ -->
+  <!-- نافذة إضافة / تعديل تصنيف (Category Modal) -->
+  <!-- ============================================================ -->
+  <div id="category-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="category-modal-title" class="text-lg font-extrabold text-slate-900">إضافة تصنيف جديد</h3>
+        <button type="button" onclick="closeCategoryModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition cursor-pointer">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="category-form" onsubmit="handleCategorySubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="category-edit-id-input" />
+
+        <!-- معاينة حية للتصنيف -->
+        <div class="flex items-center justify-center p-3 rounded-2xl bg-slate-50 border border-slate-200/70 gap-3">
+          <span id="cat-preview-icon-wrap" class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow-2xs" style="background-color: #eef2ff; color: #6366f1;">
+            <i id="cat-preview-icon" class="ph-bold ph-tag"></i>
+          </span>
+          <span id="cat-preview-name" class="font-extrabold text-base text-slate-800">اسم التصنيف</span>
+        </div>
+
+        <!-- اسم التصنيف -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">اسم التصنيف *</label>
+          <input type="text" id="category-name-input" required maxlength="24" placeholder="مثال: هدايا، سفر، صيانة..."
+            oninput="updateCategoryPreview()"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none font-bold text-sm text-slate-900" />
+        </div>
+
+        <!-- اختيار اللون -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">لون التصنيف</label>
+          <div id="cat-color-picker-grid" class="grid grid-cols-7 gap-2"></div>
+          <input type="hidden" id="category-color-input" value="#6366f1" />
+          <input type="hidden" id="category-bg-input" value="#eef2ff" />
+        </div>
+
+        <!-- اختيار الأيقونة -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">الأيقونة</label>
+          <div id="cat-icon-picker-grid" class="grid grid-cols-6 gap-2 max-h-40 overflow-y-auto p-1 border border-slate-100 rounded-xl"></div>
+          <input type="hidden" id="category-icon-input" value="ph-tag" />
+        </div>
+
+        <div class="pt-2 flex items-center gap-3">
+          <button type="submit"
+            class="flex-1 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold py-3 rounded-xl shadow-md shadow-brand-600/20 transition cursor-pointer">
+            حفظ التصنيف
+          </button>
+          <button type="button" onclick="closeCategoryModal()"
+            class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition cursor-pointer">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- إشعار منبثق (Toast Notification) -->
   <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2.5 px-5 py-3 rounded-2xl shadow-xl text-white text-sm font-bold transition-all">
     <i id="toast-icon" class="ph-bold ph-check-circle text-lg"></i>
@@ -725,22 +824,47 @@
   <!-- المنطق البرمجي الكامل للتطبيق (JavaScript) -->
   <!-- ============================================================ -->
   <script>
-    // 1. التصانيف المعتمدة (شاملة الاستثمار)
-    const CATEGORIES = [
-      { id: 'صحة',      name: 'صحة',      icon: 'ph-heartbeat',      color: '#ef4444', bg: '#fef2f2' },
-      { id: 'بقالة',    name: 'بقالة',    icon: 'ph-shopping-cart',  color: '#10b981', bg: '#ecfdf5' },
-      { id: 'طعام',     name: 'طعام',     icon: 'ph-fork-knife',     color: '#f97316', bg: '#fff7ed' },
-      { id: 'قهوة',     name: 'قهوة',     icon: 'ph-coffee',         color: '#92400e', bg: '#fef3c7' },
-      { id: 'بنزين',    name: 'بنزين',    icon: 'ph-gas-pump',       color: '#3b82f6', bg: '#eff6ff' },
-      { id: 'فواتير',   name: 'فواتير',   icon: 'ph-receipt',        color: '#6366f1', bg: '#eef2ff' },
-      { id: 'اشتراكات', name: 'اشتراكات', icon: 'ph-repeat',         color: '#8b5cf6', bg: '#f5f3ff' },
-      { id: 'تسوق',     name: 'تسوق',     icon: 'ph-bag',            color: '#ec4899', bg: '#fdf2f8' },
+    // 1. التصانيف الافتراضية المعتمدة (شاملة الاستثمار)
+    const DEFAULT_CATEGORIES = [
+      { id: 'صحة',      name: 'صحة',      icon: 'ph-heartbeat',         color: '#ef4444', bg: '#fef2f2' },
+      { id: 'بقالة',    name: 'بقالة',    icon: 'ph-shopping-cart',     color: '#10b981', bg: '#ecfdf5' },
+      { id: 'طعام',     name: 'طعام',     icon: 'ph-fork-knife',        color: '#f97316', bg: '#fff7ed' },
+      { id: 'قهوة',     name: 'قهوة',     icon: 'ph-coffee',            color: '#92400e', bg: '#fef3c7' },
+      { id: 'بنزين',    name: 'بنزين',    icon: 'ph-gas-pump',          color: '#3b82f6', bg: '#eff6ff' },
+      { id: 'فواتير',   name: 'فواتير',   icon: 'ph-receipt',           color: '#6366f1', bg: '#eef2ff' },
+      { id: 'اشتراكات', name: 'اشتراكات', icon: 'ph-repeat',            color: '#8b5cf6', bg: '#f5f3ff' },
+      { id: 'تسوق',     name: 'تسوق',     icon: 'ph-bag',               color: '#ec4899', bg: '#fdf2f8' },
       { id: 'تحويلات',  name: 'تحويلات',  icon: 'ph-arrows-left-right', color: '#06b6d4', bg: '#ecfeff' },
-      { id: 'استثمار',  name: 'استثمار',  icon: 'ph-trend-up',       color: '#059669', bg: '#ecfdf5' },
+      { id: 'استثمار',  name: 'استثمار',  icon: 'ph-trend-up',          color: '#059669', bg: '#ecfdf5' },
       { id: 'أخرى',     name: 'أخرى',     icon: 'ph-dots-three-circle', color: '#64748b', bg: '#f8fafc' },
-      { id: 'ترفيه',    name: 'ترفيه',    icon: 'ph-game-controller', color: '#a855f7', bg: '#faf5ff' },
-      { id: 'ديون',     name: 'ديون',     icon: 'ph-hand-coins',     color: '#e11d48', bg: '#fff1f2' },
-      { id: 'ايجار',    name: 'ايجار',    icon: 'ph-house-line',     color: '#0d9488', bg: '#f0fdfa' }
+      { id: 'ترفيه',    name: 'ترفيه',    icon: 'ph-game-controller',   color: '#a855f7', bg: '#faf5ff' },
+      { id: 'ديون',     name: 'ديون',     icon: 'ph-hand-coins',        color: '#e11d48', bg: '#fff1f2' },
+      { id: 'ايجار',    name: 'ايجار',    icon: 'ph-house-line',        color: '#0d9488', bg: '#f0fdfa' }
+    ];
+
+    const CATEGORY_COLORS = [
+      { color: '#6366f1', bg: '#eef2ff' },
+      { color: '#ef4444', bg: '#fef2f2' },
+      { color: '#10b981', bg: '#ecfdf5' },
+      { color: '#f97316', bg: '#fff7ed' },
+      { color: '#3b82f6', bg: '#eff6ff' },
+      { color: '#ec4899', bg: '#fdf2f8' },
+      { color: '#8b5cf6', bg: '#f5f3ff' },
+      { color: '#06b6d4', bg: '#ecfeff' },
+      { color: '#eab308', bg: '#fefce8' },
+      { color: '#0d9488', bg: '#f0fdfa' },
+      { color: '#92400e', bg: '#fef3c7' },
+      { color: '#e11d48', bg: '#fff1f2' },
+      { color: '#059669', bg: '#ecfdf5' },
+      { color: '#64748b', bg: '#f8fafc' }
+    ];
+
+    const CATEGORY_ICONS = [
+      'ph-tag', 'ph-shopping-cart', 'ph-fork-knife', 'ph-coffee', 'ph-gas-pump',
+      'ph-heartbeat', 'ph-receipt', 'ph-repeat', 'ph-bag', 'ph-arrows-left-right',
+      'ph-trend-up', 'ph-game-controller', 'ph-hand-coins', 'ph-house-line', 'ph-airplane',
+      'ph-gift', 'ph-car', 'ph-graduation-cap', 'ph-barbell', 'ph-baby',
+      'ph-paw-print', 'ph-wrench', 'ph-device-mobile', 'ph-dots-three-circle'
     ];
 
     const STORAGE_KEY = 'sulaiman_budget_app_v2';
@@ -750,6 +874,7 @@
       monthlyMainBudgets: {}, // { '2026-12': 6500 }
       enableCategoryBudgets: false,
       categoryBudgets: {},    // { 'بقالة': 800, ... }
+      categories: [...DEFAULT_CATEGORIES],
       expenses: []            // [{ id, amount, category, date, note }]
     };
 
@@ -770,6 +895,9 @@
             monthlyMainBudgets: parsed.monthlyMainBudgets || {},
             enableCategoryBudgets: Boolean(parsed.enableCategoryBudgets),
             categoryBudgets: parsed.categoryBudgets || {},
+            categories: (Array.isArray(parsed.categories) && parsed.categories.length > 0)
+              ? parsed.categories
+              : [...DEFAULT_CATEGORIES],
             expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
           };
         }
@@ -788,7 +916,13 @@
 
     // 4. دوال مساعدة للتنسيق والتواريخ
     function getCategoryObj(catId) {
-      return CATEGORIES.find(c => c.id === catId) || CATEGORIES.find(c => c.id === 'أخرى');
+      return appState.categories.find(c => c.id === catId || c.name === catId) || {
+        id: catId || 'أخرى',
+        name: catId || 'أخرى',
+        icon: 'ph-tag',
+        color: '#64748b',
+        bg: '#f8fafc'
+      };
     }
 
     function formatCurrency(amount) {
@@ -857,6 +991,31 @@
     }
 
     // 5. تهيئة العناصر الثابتة في الواجهة
+    function refreshCategorySelectsAndModal() {
+      // تعبئة قائمة التصانيف في فلتر السجل
+      const filterSelect = document.getElementById('filter-category');
+      if (filterSelect) {
+        const prevVal = filterSelect.value || 'ALL';
+        filterSelect.innerHTML = `<option value="ALL">جميع التصانيف</option>` +
+          appState.categories.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('');
+        filterSelect.value = appState.categories.some(c => c.id === prevVal) ? prevVal : 'ALL';
+      }
+
+      // تعبئة شبكة اختيار التصنيف في نافذة إضافة مصروف
+      const modalCatGrid = document.getElementById('modal-category-grid');
+      if (modalCatGrid) {
+        modalCatGrid.innerHTML = appState.categories.map(cat => `
+          <button type="button" onclick="selectModalCategory('${escapeHTML(cat.id)}')" data-modal-cat="${escapeHTML(cat.id)}"
+            class="modal-cat-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 hover:border-brand-400 transition text-center gap-1 cursor-pointer">
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center text-base" style="background-color: ${cat.bg}; color: ${cat.color};">
+              <i class="ph-bold ${cat.icon}"></i>
+            </span>
+            <span class="text-xs font-bold text-slate-700">${escapeHTML(cat.name)}</span>
+          </button>
+        `).join('');
+      }
+    }
+
     function initStaticUI() {
       // اكتشاف تلقائي إذا كان التطبيق يعمل داخل إطار مواقع قوقل (Google Sites) لإضافة مسافة أمان علوية
       if (window.self !== window.top) {
@@ -867,31 +1026,17 @@
       }
 
       updateGlobalMonthDisplay();
-
-      // تعبئة قائمة التصانيف في فلتر السجل
-      const filterSelect = document.getElementById('filter-category');
-      filterSelect.innerHTML = `<option value="ALL">جميع التصانيف</option>` +
-        CATEGORIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-
-      // تعبئة شبكة اختيار التصنيف في نافذة إضافة مصروف
-      const modalCatGrid = document.getElementById('modal-category-grid');
-      modalCatGrid.innerHTML = CATEGORIES.map(cat => `
-        <button type="button" onclick="selectModalCategory('${cat.id}')" data-modal-cat="${cat.id}"
-          class="modal-cat-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 hover:border-brand-400 transition text-center gap-1 cursor-pointer">
-          <span class="w-8 h-8 rounded-lg flex items-center justify-center text-base" style="background-color: ${cat.bg}; color: ${cat.color};">
-            <i class="ph-bold ${cat.icon}"></i>
-          </span>
-          <span class="text-xs font-bold text-slate-700">${cat.name}</span>
-        </button>
-      `).join('');
+      refreshCategorySelectsAndModal();
+      initCategoryPickerGrids();
     }
 
     // 6. التنقل بين التبويبات وتغيير الشهر والأسبوع
     function switchTab(tabName) {
-      const tabs = ['monthly', 'weekly', 'budget', 'history'];
+      const tabs = ['monthly', 'weekly', 'budget', 'categories', 'history'];
       tabs.forEach(t => {
         const viewEl = document.getElementById(`tab-view-${t}`);
         const btnEl = document.getElementById(`tab-btn-${t}`);
+        if (!viewEl || !btnEl) return;
         if (t === tabName) {
           viewEl.classList.remove('hidden');
           btnEl.classList.add('border-brand-600', 'text-brand-600');
@@ -972,7 +1117,8 @@
         // تعيين التاريخ الافتراضي ضمن الشهر المختار
         const nowStr = new Date().toISOString().slice(0, 10);
         dateInput.value = nowStr.startsWith(selectedMonth) ? nowStr : `${selectedMonth}-01`;
-        selectModalCategory(CATEGORIES[1].id); // الافتراضي 'بقالة'
+        const defaultCat = appState.categories[1] || appState.categories[0];
+        if (defaultCat) selectModalCategory(defaultCat.id);
       }
 
       modal.classList.remove('hidden');
@@ -1090,7 +1236,7 @@
         const totalSpent = monthExpenses.reduce((acc, e) => acc + e.amount, 0);
 
         const actualByCat = {};
-        CATEGORIES.forEach(c => { actualByCat[c.id] = 0; });
+        appState.categories.forEach(c => { actualByCat[c.id] = 0; });
         monthExpenses.forEach(e => {
           actualByCat[e.category] = (actualByCat[e.category] || 0) + e.amount;
         });
@@ -1186,7 +1332,7 @@
         let totalAllocated = 0;
         let hasAnyAllocated = false;
 
-        CATEGORIES.forEach((cat, index) => {
+        appState.categories.forEach((cat, index) => {
           const allocated = appState.enableCategoryBudgets ? (Number(appState.categoryBudgets[cat.id]) || 0) : 0;
           const paid = actualByCat[cat.id] || 0;
           const hasLimit = appState.enableCategoryBudgets && allocated > 0;
@@ -1606,7 +1752,7 @@
 
       if (appState.enableCategoryBudgets) {
         catBarsSection.classList.remove('hidden');
-        const activeCats = CATEGORIES.filter(c => (appState.categoryBudgets[c.id] || 0) > 0 || (catSums[c.id] || 0) > 0);
+        const activeCats = appState.categories.filter(c => (appState.categoryBudgets[c.id] || 0) > 0 || (catSums[c.id] || 0) > 0);
         if (activeCats.length === 0) {
           catBarsGrid.innerHTML = `<div class="col-span-full text-center text-sm text-slate-400 py-4">لم تحدد مبالغ للتصانيف بعد. انتقل لتبويب "الميزانية" لتحديد ميزانية كل تصنيف.</div>`;
         } else {
@@ -1798,7 +1944,7 @@
       });
 
       const listContainer = document.getElementById('category-budgets-list');
-      listContainer.innerHTML = CATEGORIES.map(cat => {
+      listContainer.innerHTML = appState.categories.map(cat => {
         const limit = appState.categoryBudgets[cat.id] || '';
         const spent = catSums[cat.id] || 0;
         return `
@@ -1884,7 +2030,7 @@
     }
 
     function renderBudgetTabSummaryOnly() {
-      const totalCatBudgets = CATEGORIES.reduce((sum, cat) => sum + (Number(appState.categoryBudgets[cat.id]) || 0), 0);
+      const totalCatBudgets = appState.categories.reduce((sum, cat) => sum + (Number(appState.categoryBudgets[cat.id]) || 0), 0);
       const mainBudget = Number(appState.monthlyMainBudgets[selectedMonth]) || 0;
       const diff = mainBudget - totalCatBudgets;
 
@@ -2093,10 +2239,14 @@
         monthlyMainBudgets: source.monthlyMainBudgets || {},
         enableCategoryBudgets: Boolean(source.enableCategoryBudgets),
         categoryBudgets: source.categoryBudgets || {},
+        categories: (Array.isArray(source.categories) && source.categories.length > 0)
+          ? source.categories
+          : [...DEFAULT_CATEGORIES],
         expenses: source.expenses
       };
 
       saveState();
+      refreshCategorySelectsAndModal();
       renderAll();
       showToast(`تمت استعادة ${appState.expenses.length} عملية وميزانياتك بنجاح!`);
     }
@@ -2135,11 +2285,231 @@
       reader.readAsText(file);
     }
 
-    // 18. التحديث الشامل وتشغيل التطبيق
+    // 18. إدارة التصنيفات المخصصة (إضافة، تعديل، حذف، استعادة الافتراضي)
+    function initCategoryPickerGrids() {
+      const colorGrid = document.getElementById('cat-color-picker-grid');
+      if (colorGrid) {
+        colorGrid.innerHTML = CATEGORY_COLORS.map(c => `
+          <button type="button" onclick="selectCategoryColor('${c.color}', '${c.bg}')" data-cat-color="${c.color}"
+            class="cat-color-btn w-8 h-8 rounded-full border-2 border-white shadow-2xs transition cursor-pointer mx-auto"
+            style="background-color: ${c.color};"></button>
+        `).join('');
+      }
+
+      const iconGrid = document.getElementById('cat-icon-picker-grid');
+      if (iconGrid) {
+        iconGrid.innerHTML = CATEGORY_ICONS.map(ic => `
+          <button type="button" onclick="selectCategoryIcon('${ic}')" data-cat-icon="${ic}"
+            class="cat-icon-btn h-9 rounded-lg border border-slate-200 hover:border-brand-500 flex items-center justify-center text-slate-700 text-lg transition cursor-pointer">
+            <i class="ph-bold ${ic}"></i>
+          </button>
+        `).join('');
+      }
+    }
+
+    function selectCategoryColor(color, bg) {
+      document.getElementById('category-color-input').value = color;
+      document.getElementById('category-bg-input').value = bg;
+      document.querySelectorAll('.cat-color-btn').forEach(btn => {
+        if (btn.dataset.catColor === color) {
+          btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-900', 'scale-110');
+        } else {
+          btn.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-900', 'scale-110');
+        }
+      });
+      updateCategoryPreview();
+    }
+
+    function selectCategoryIcon(icon) {
+      document.getElementById('category-icon-input').value = icon;
+      document.querySelectorAll('.cat-icon-btn').forEach(btn => {
+        if (btn.dataset.catIcon === icon) {
+          btn.classList.add('border-brand-600', 'bg-brand-50', 'text-brand-600');
+          btn.classList.remove('border-slate-200', 'text-slate-700');
+        } else {
+          btn.classList.remove('border-brand-600', 'bg-brand-50', 'text-brand-600');
+          btn.classList.add('border-slate-200', 'text-slate-700');
+        }
+      });
+      updateCategoryPreview();
+    }
+
+    function updateCategoryPreview() {
+      const name = document.getElementById('category-name-input').value.trim() || 'اسم التصنيف';
+      const color = document.getElementById('category-color-input').value || '#6366f1';
+      const bg = document.getElementById('category-bg-input').value || '#eef2ff';
+      const icon = document.getElementById('category-icon-input').value || 'ph-tag';
+
+      document.getElementById('cat-preview-name').textContent = name;
+      const wrap = document.getElementById('cat-preview-icon-wrap');
+      wrap.style.backgroundColor = bg;
+      wrap.style.color = color;
+      document.getElementById('cat-preview-icon').className = `ph-bold ${icon}`;
+    }
+
+    function openCategoryModal(editCatId = null) {
+      const modal = document.getElementById('category-modal');
+      const titleEl = document.getElementById('category-modal-title');
+      const editIdInput = document.getElementById('category-edit-id-input');
+      const nameInput = document.getElementById('category-name-input');
+
+      if (editCatId) {
+        const cat = appState.categories.find(c => c.id === editCatId);
+        if (!cat) return;
+        titleEl.textContent = 'تعديل التصنيف';
+        editIdInput.value = cat.id;
+        nameInput.value = cat.name;
+        selectCategoryColor(cat.color, cat.bg);
+        selectCategoryIcon(cat.icon);
+      } else {
+        titleEl.textContent = 'إضافة تصنيف جديد';
+        editIdInput.value = '';
+        nameInput.value = '';
+        selectCategoryColor('#6366f1', '#eef2ff');
+        selectCategoryIcon('ph-tag');
+      }
+
+      updateCategoryPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => nameInput.focus(), 100);
+    }
+
+    function closeCategoryModal() {
+      const modal = document.getElementById('category-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleCategorySubmit(event) {
+      event.preventDefault();
+      const editId = document.getElementById('category-edit-id-input').value;
+      const newName = document.getElementById('category-name-input').value.trim();
+      const color = document.getElementById('category-color-input').value;
+      const bg = document.getElementById('category-bg-input').value;
+      const icon = document.getElementById('category-icon-input').value;
+
+      if (!newName) {
+        showToast('يرجى إدخال اسم التصنيف', 'error');
+        return;
+      }
+
+      const duplicate = appState.categories.find(c => c.name === newName && c.id !== editId);
+      if (duplicate) {
+        showToast('يوجد تصنيف بنفس هذا الاسم مسبقاً', 'error');
+        return;
+      }
+
+      if (editId) {
+        const idx = appState.categories.findIndex(c => c.id === editId);
+        if (idx !== -1) {
+          const oldId = appState.categories[idx].id;
+          appState.categories[idx] = { id: newName, name: newName, icon, color, bg };
+
+          // تحديث العمليات وميزانية التصنيف إذا تغير الاسم
+          if (oldId !== newName) {
+            appState.expenses.forEach(exp => {
+              if (exp.category === oldId) exp.category = newName;
+            });
+            if (appState.categoryBudgets[oldId] !== undefined) {
+              appState.categoryBudgets[newName] = appState.categoryBudgets[oldId];
+              delete appState.categoryBudgets[oldId];
+            }
+          }
+        }
+        showToast('تم تعديل التصنيف بنجاح');
+      } else {
+        appState.categories.push({ id: newName, name: newName, icon, color, bg });
+        showToast(`تمت إضافة تصنيف "${newName}" بنجاح`);
+      }
+
+      saveState();
+      refreshCategorySelectsAndModal();
+      closeCategoryModal();
+      renderAll();
+    }
+
+    function deleteCategory(catId) {
+      if (appState.categories.length <= 1) {
+        showToast('يجب الإبقاء على تصنيف واحد على الأقل', 'error');
+        return;
+      }
+      const cat = appState.categories.find(c => c.id === catId);
+      if (!cat) return;
+
+      const linkedCount = appState.expenses.filter(e => e.category === catId).length;
+      if (linkedCount > 0) {
+        const fallbackCat = appState.categories.find(c => c.id === 'أخرى' && c.id !== catId)
+          || appState.categories.find(c => c.id !== catId);
+        appState.expenses.forEach(e => {
+          if (e.category === catId) e.category = fallbackCat.id;
+        });
+      }
+
+      appState.categories = appState.categories.filter(c => c.id !== catId);
+      delete appState.categoryBudgets[catId];
+
+      saveState();
+      refreshCategorySelectsAndModal();
+      renderAll();
+      showToast(linkedCount > 0
+        ? `تم حذف "${cat.name}" ونقل ${linkedCount} عملية مرتبطة به`
+        : `تم حذف تصنيف "${cat.name}"`);
+    }
+
+    function resetCategoriesToDefault() {
+      appState.categories = [...DEFAULT_CATEGORIES];
+      saveState();
+      refreshCategorySelectsAndModal();
+      renderAll();
+      showToast('تمت استعادة التصنيفات الافتراضية');
+    }
+
+    function renderCategoriesTab() {
+      const grid = document.getElementById('categories-management-grid');
+      if (!grid) return;
+
+      grid.innerHTML = appState.categories.map(cat => {
+        const count = appState.expenses.filter(e => e.category === cat.id).length;
+        const total = appState.expenses
+          .filter(e => e.category === cat.id)
+          .reduce((acc, e) => acc + e.amount, 0);
+
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 hover:bg-white hover:shadow-xs transition flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style="background-color: ${cat.bg}; color: ${cat.color};">
+                <i class="ph-bold ${cat.icon}"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="font-extrabold text-slate-900 text-sm sm:text-base truncate">${escapeHTML(cat.name)}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${count} عملية • ${formatCurrency(total)}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openCategoryModal('${escapeHTML(cat.id)}')"
+                class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-300 flex items-center justify-center transition cursor-pointer"
+                title="تعديل التصنيف">
+                <i class="ph-bold ph-pencil-simple"></i>
+              </button>
+              <button type="button" onclick="deleteCategory('${escapeHTML(cat.id)}')"
+                class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-300 flex items-center justify-center transition cursor-pointer"
+                title="حذف التصنيف">
+                <i class="ph-bold ph-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 19. التحديث الشامل وتشغيل التطبيق
     function renderAll() {
       renderMonthlyTab();
       renderWeeklyTab();
       renderBudgetTab();
+      renderCategoriesTab();
       renderHistoryTab();
     }
 
